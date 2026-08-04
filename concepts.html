@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ForgeEval — Concepts</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1a1a1a; background: #fdfdfb; }
+  h1 { border-bottom: 3px solid #2563eb; padding-bottom: 10px; }
+  h2 { color: #2563eb; margin-top: 50px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+  h3 { color: #111; margin-top: 30px; }
+  .phase { background: #eef2ff; padding: 4px 10px; border-radius: 6px; font-size: 0.8em; font-weight: 600; color: #3730a3; display: inline-block; margin-bottom: 6px; }
+  .interview { background: #fff7ed; border-left: 4px solid #f97316; padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
+  .interview h4 { margin: 0 0 8px 0; color: #c2410c; }
+  code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .key { background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
+  .key h4 { margin: 0 0 8px 0; color: #047857; }
+  nav { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin: 30px 0; }
+  nav a { display: block; color: #2563eb; text-decoration: none; margin: 4px 0; }
+  nav a:hover { text-decoration: underline; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: #b45309; font-weight: 600; font-size: 0.9em; }
+  .answer { background: #fff; border: 1px solid #fed7aa; padding: 10px 16px; margin-top: 6px; border-radius: 4px; }
+  .mynotes { background: #f8fafc; border: 1px dashed #94a3b8; padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
+  .mynotes h4 { margin: 0 0 8px 0; color: #475569; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+</style>
+</head>
+<body>
+
+<h1>ForgeEval — Concepts Notebook</h1>
+<p>LLM Fine-Tuning &amp; Evaluation Pipeline — this file is the single home for all conceptual notes, explanations, and interview Q&amp;A, built phase by phase as we go. Companion file: <code>code.html</code> for the code side of each concept.</p>
+
+<nav>
+  <strong>Contents</strong>
+  <a href="#phase0">Phase 0 — Foundations</a>
+</nav>
+
+<h2 id="phase0">Phase 0 — Foundations</h2>
+
+<h3>Concept 1: What is a Language Model, actually?</h3>
+
+<div class="key">
+<h4>Core idea</h4>
+<p>A language model is a function: given a sequence of <strong>tokens</strong>, it outputs a probability distribution over "what token comes next." That's it. Everything else — chat behavior, reasoning, code generation — is this one operation applied over and over.</p>
+</div>
+
+<p>Generation is a loop:</p>
+<ol>
+  <li>Feed the model the tokens so far.</li>
+  <li>It outputs a probability for every possible next token (its whole vocabulary, often 50k–100k+ entries).</li>
+  <li>Pick one token (greedy = highest probability, or sample using temperature/top-p for variety).</li>
+  <li>Append that token to the sequence.</li>
+  <li>Repeat until a stop condition (end token, max length).</li>
+</ol>
+<p>This loop is what "inference" means. It's also why LLMs generate one token at a time and why longer outputs take proportionally longer — there's no shortcut, each new token needs another full forward pass.</p>
+
+<h3>Concept 2: Tokens — why not just "words"?</h3>
+
+<p>Text isn't fed to a model as words. It's broken into <strong>tokens</strong> by a <strong>tokenizer</strong> — a fixed vocabulary of sub-word pieces learned from a huge corpus (usually via an algorithm called <strong>BPE</strong>, Byte-Pair Encoding). A word like <code>"unbelievable"</code> might become 3 tokens: <code>un</code> + <code>believ</code> + <code>able</code>. Common words are often a single token; rare words, typos, and non-English text get split into more pieces.</p>
+
+<p>Why sub-words instead of whole words?</p>
+<ul>
+  <li><strong>Fixed vocabulary size</strong> — you can't have a token for every possible word (infinite), but you can cover any text with a finite set of sub-word pieces, including words never seen in training.</li>
+  <li><strong>Handles typos/rare words gracefully</strong> — an unseen word still decomposes into known pieces instead of becoming one big "unknown" token.</li>
+</ul>
+
+<p>Why this matters practically:</p>
+<ul>
+  <li>API pricing and context windows are measured in <strong>tokens</strong>, not words or characters (~4 characters ≈ 1 token in English, roughly).</li>
+  <li>LLMs are notoriously bad at character-level tasks (e.g. "how many r's in strawberry") because they never see individual letters — they see token IDs, and a word might be a single opaque token to the model.</li>
+</ul>
+
+<div class="interview">
+<h4>Interview drill</h4>
+
+<p><strong>Q1:</strong> Why do LLMs use sub-word tokenization instead of word-level or character-level tokenization?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Word-level tokenization needs a vocabulary entry for every possible word — impossible to cover infinite/novel words, and vocab size explodes with every language, typo, and proper noun. Character-level tokenization solves coverage but makes sequences very long (a 10-word sentence becomes ~50 characters instead of ~10 tokens), which is expensive since transformer compute scales roughly quadratically with sequence length via self-attention. Sub-word tokenization (BPE) is the middle ground: a fixed, manageable vocabulary (~50k–100k pieces) that can represent any string by falling back to smaller pieces for rare/unseen words, while keeping common words as single efficient tokens.</p>
+</div>
+</details>
+
+<p><strong>Q2:</strong> A user complains the model "can't count letters in words." Explain why, in terms of tokenization.</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>The model never sees individual characters — it sees token IDs. A word like "strawberry" might be a single opaque token (or a couple of sub-word tokens), and the model has no direct access to the individual letters inside that token the way a human reading the string does. It has to have implicitly learned letter composition from training data patterns, which is unreliable — hence it can confidently produce wrong letter counts. This is a structural limitation of the tokenization step, not a "reasoning" failure.</p>
+</div>
+</details>
+
+<p><strong>Q3:</strong> If context window = 8,192 tokens, why can't you just say that's "8,192 words" to a non-technical stakeholder? What's the practical implication of getting this wrong when estimating cost/capacity?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Tokens ≠ words. On average 1 token ≈ 0.75 words in English (~4 characters per token), but this ratio gets much worse for non-English text, code, or text with lots of rare words/punctuation, where you can burn far more tokens per word. If you tell a stakeholder "8,192 words" and the real content is code or a non-English language, you'll actually fit far fewer words than promised — leading to truncated prompts, underestimated API costs (billing is per-token), or a system that silently fails on production inputs it wasn't budgeted for. Always estimate capacity and cost in tokens, and measure with the actual tokenizer on representative data, not a word-count rule of thumb.</p>
+</div>
+</details>
+
+</div>
+
+<div class="mynotes">
+<h4>My notes</h4>
+<p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
+</div>
+
+<h3>Concept 3: Embeddings — turning tokens into meaning</h3>
+
+<div class="key">
+<h4>Core idea</h4>
+<p>A token ID is just an arbitrary integer — token 5,432 isn't "closer" to token 5,433 in any meaningful sense. An <strong>embedding</strong> is a dense vector (a list of a few hundred numbers) that a model learns for each token, such that tokens/text with similar meaning end up as vectors that are close together in that space. This is what lets a model do "math on meaning."</p>
+</div>
+
+<p>Two related but different things both get called "embeddings," and mixing them up is a common interview stumble:</p>
+<ul>
+  <li><strong>Token embeddings</strong> — the model's internal lookup table, one vector per vocabulary entry. These get fed into the transformer and refined by attention layers as the model processes a sequence. You never touch these directly.</li>
+  <li><strong>Sentence/document embeddings</strong> — a single vector representing a whole chunk of text (a sentence, paragraph, document), usually produced by a dedicated <strong>embedding model</strong> (not the LLM itself). This is what you store in a vector database and compare for search — the backbone of RAG (retrieval-augmented generation), which we'll build in Phase 2/3.</li>
+</ul>
+
+<p>To compare two embedding vectors, you almost always use <strong>cosine similarity</strong> — the cosine of the angle between them — rather than raw distance. Two vectors pointing in the same direction represent similar meaning even if their magnitudes differ (magnitude often just reflects things like text length, not meaning).</p>
+
+<div class="interview">
+<h4>Interview drill</h4>
+
+<p><strong>Q1:</strong> What is an embedding, in one sentence, and why do we need one if we already have token IDs?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>An embedding is a dense vector representation that encodes semantic meaning so similar meaning maps to nearby vectors. We need it because token IDs are arbitrary categorical indices with no inherent notion of similarity — a model needs a learned, continuous representation it can actually do arithmetic and comparisons on.</p>
+</div>
+</details>
+
+<p><strong>Q2:</strong> Why is cosine similarity used instead of Euclidean distance when comparing embeddings?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Cosine similarity measures the angle between vectors, ignoring magnitude — so two vectors pointing the same direction score as similar even if one is numerically "longer." Magnitude in embedding space often reflects incidental factors (like text length or word frequency) rather than meaning, so Euclidean distance (which is sensitive to magnitude) can be misled where cosine similarity isn't.</p>
+</div>
+</details>
+
+<p><strong>Q3:</strong> What's the difference between a token embedding and a sentence/document embedding used in a RAG system?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Token embeddings are per-token vectors living inside the model, refined layer-by-layer by attention as it processes a sequence — they're not meant to be compared directly across different texts. A sentence/document embedding is a single vector meant to summarize a whole chunk of text, typically produced by a dedicated embedding model, and is specifically designed to be compared directly (e.g. via cosine similarity) against other such vectors — which is exactly how a vector database finds "relevant" chunks in RAG.</p>
+</div>
+</details>
+
+</div>
+
+<div class="mynotes">
+<h4>My notes</h4>
+<p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
+</div>
+
+<hr>
+<p><em>Next up in Phase 0: transformer architecture at whiteboard level (attention, why it replaced RNNs) — added after the embeddings exercise in code.html is done.</em></p>
+
+</body>
+</html>

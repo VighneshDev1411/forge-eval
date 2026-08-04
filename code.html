@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ForgeEval — Code</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 820px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1a1a1a; background: #fdfdfb; }
+  h1 { border-bottom: 3px solid #2563eb; padding-bottom: 10px; }
+  h2 { color: #2563eb; margin-top: 50px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+  h3 { color: #111; margin-top: 30px; }
+  .task { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
+  .task h4 { margin: 0 0 8px 0; color: #1d4ed8; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 16px 20px; border-radius: 8px; overflow-x: auto; font-size: 0.88em; line-height: 1.5; }
+  code.inline { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .comment { color: #94a3b8; }
+  .why { background: #fefce8; border-left: 4px solid #eab308; padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
+  .why h4 { margin: 0 0 8px 0; color: #a16207; }
+  nav { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin: 30px 0; }
+  nav a { display: block; color: #2563eb; text-decoration: none; margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<h1>ForgeEval — Code Reference</h1>
+<p>Reference code for each exercise, with line-by-line reasoning. <strong>Type this yourself</strong> into the real <code class="inline">.py</code> file named — don't copy-paste — typing it is how it sticks. Companion file: <code class="inline">concepts.html</code> for the "why" behind each concept.</p>
+
+<nav>
+  <strong>Contents</strong>
+  <a href="#phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</a>
+  <a href="#phase0-ex2">Phase 0 — Exercise 2: Sentence Embeddings & Similarity</a>
+</nav>
+
+<h2 id="phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</h2>
+
+<div class="task">
+<h4>Setup (one-time)</h4>
+<pre>cd ~/Projects/forge-eval
+source .venv/bin/activate
+pip install tiktoken</pre>
+<p><code class="inline">tiktoken</code> is OpenAI's tokenizer library — fast, no model download needed, perfect for just <em>looking at</em> how tokenization works.</p>
+</div>
+
+<div class="task">
+<h4>Your task</h4>
+<p>Open <code class="inline">phase0_tokens.py</code> (already created at <code class="inline">~/Projects/forge-eval/phase0_tokens.py</code>) and type the code below into it. Then run it and look at the output — you're checking which words get split into multiple tokens and why.</p>
+</div>
+
+<pre>
+<span class="comment"># phase0_tokens.py
+# Goal: see how real text gets broken into tokens, not words.</span>
+import tiktoken
+
+<span class="comment"># cl100k_base is the tokenizer encoding used by GPT-3.5/GPT-4-era models.
+# Different model families use different encodings/vocabularies.</span>
+encoding = tiktoken.get_encoding("cl100k_base")
+
+
+def explore(text: str) -> None:
+    <span class="comment"># encode() turns text into a list of token IDs (integers) —
+    # this is literally what gets fed into the model.</span>
+    token_ids = encoding.encode(text)
+
+    <span class="comment"># decode each individual id back to text so we can SEE the pieces,
+    # not just the count.</span>
+    tokens = [encoding.decode([tid]) for tid in token_ids]
+
+    print(f"\nText: {text!r}")
+    print(f"  characters   : {len(text)}")
+    print(f"  words (rough): {len(text.split())}")
+    print(f"  tokens       : {len(token_ids)}")
+    print(f"  token pieces : {tokens}")
+    print(f"  token ids    : {token_ids}")
+
+
+if __name__ == "__main__":
+    explore("Hello world")
+    explore("unbelievable")
+    explore("strawberry")
+    explore("supercalifragilisticexpialidocious")
+    explore("क्या हाल है")   <span class="comment"># non-English script — watch token count vs character count</span>
+</pre>
+
+<div class="why">
+<h4>What to look for when you run it</h4>
+<ul>
+  <li>Compare <code class="inline">tokens</code> vs <code class="inline">words (rough)</code> for <code class="inline">"unbelievable"</code> — is it 1 token or more?</li>
+  <li>Look at <code class="inline">supercalifragilisticexpialidocious</code> — how many pieces does a rare, long word break into?</li>
+  <li>Look at the non-English line — notice the tokens-per-character ratio is much worse than English. This is a real, practical fact: non-English text costs more tokens (and more money) per unit of meaning on most tokenizers, because they're trained mostly on English corpora.</li>
+</ul>
+</div>
+
+<p><strong>Run it:</strong></p>
+<pre>python phase0_tokens.py</pre>
+
+<p>Once you've run it and looked at the output, come back to chat and tell me what you noticed — then we move to transformer architecture (attention, why it replaced RNNs).</p>
+
+<h2 id="phase0-ex2">Phase 0 — Exercise 2: Sentence Embeddings &amp; Similarity</h2>
+
+<div class="task">
+<h4>Setup (one-time)</h4>
+<pre>cd ~/Projects/forge-eval
+source .venv/bin/activate
+pip install sentence-transformers</pre>
+<p>This will also pull in <code class="inline">torch</code> under the hood — the first run will download a small model (~80MB), so it may take a minute.</p>
+</div>
+
+<div class="task">
+<h4>Your task</h4>
+<p>Open <code class="inline">phase0_embeddings.py</code> (already created at <code class="inline">~/Projects/forge-eval/phase0_embeddings.py</code>) and type the code below into it. Then run it — you're checking which sentence pairs come out "close" in meaning vs "far."</p>
+</div>
+
+<pre>
+<span class="comment"># phase0_embeddings.py
+# Goal: see how sentence embeddings capture MEANING, not just shared words.</span>
+from sentence_transformers import SentenceTransformer
+from numpy import dot
+from numpy.linalg import norm
+
+<span class="comment"># a small, fast embedding model — good enough to demonstrate the concept.
+# note: this is a DIFFERENT kind of model from an LLM — it's trained
+# specifically to produce good sentence-level vectors, not to generate text.</span>
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+sentences = [
+    "The cat sat on the mat.",
+    "A feline rested on the rug.",      <span class="comment"># paraphrase of sentence 0 — no shared words!</span>
+    "The stock market crashed today.",  <span class="comment"># unrelated topic</span>
+]
+
+<span class="comment"># encode() turns each sentence into ONE dense vector (384 numbers for this model)</span>
+embeddings = model.encode(sentences)
+
+
+def cosine_similarity(a, b) -> float:
+    <span class="comment"># dot product of the vectors, normalized by their lengths —
+    # this measures the ANGLE between them, ignoring magnitude.</span>
+    return dot(a, b) / (norm(a) * norm(b))
+
+
+print(f"Embedding shape per sentence: {embeddings[0].shape}")
+
+<span class="comment"># compare every pair of sentences</span>
+for i in range(len(sentences)):
+    for j in range(i + 1, len(sentences)):
+        sim = cosine_similarity(embeddings[i], embeddings[j])
+        print(f"\n'{sentences[i]}'\nvs\n'{sentences[j]}'\ncosine similarity: {sim:.4f}")
+</pre>
+
+<div class="why">
+<h4>What to look for when you run it</h4>
+<ul>
+  <li>Sentence 0 and 1 share <strong>zero</strong> words in common ("cat/mat" vs "feline/rug") but should score <strong>high</strong> similarity — that's the embedding capturing meaning, not keyword overlap.</li>
+  <li>Sentence 0/1 vs sentence 2 (unrelated topic) should score noticeably <strong>lower</strong>.</li>
+  <li>This is exactly the mechanism a RAG system uses to find "relevant" chunks of text for a query — it's comparing embeddings, not doing keyword search.</li>
+</ul>
+</div>
+
+<p><strong>Run it:</strong></p>
+<pre>python phase0_embeddings.py</pre>
+
+<p>Once you've run it, come back to chat and tell me the similarity numbers you got — then we move to transformer architecture (attention, why it replaced RNNs), which is the last concept in Phase 0.</p>
+
+</body>
+</html>
