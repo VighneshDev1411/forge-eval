@@ -49,6 +49,7 @@
 <nav>
   <strong>Contents</strong>
   <a href="#phase0">Phase 0 — Foundations</a>
+  <a href="#phase1">Phase 1 — Prompting &amp; the LLM API</a>
 </nav>
 
 <h2 id="phase0">Phase 0 — Foundations</h2>
@@ -223,7 +224,64 @@
 </div>
 
 <hr>
-<p><em>Phase 0 complete after the attention exercise in code.html. Next: Phase 1 — Prompting &amp; the LLM API layer.</em></p>
+<p><em>Phase 0 complete.</em></p>
+
+<h2 id="phase1">Phase 1 — Prompting &amp; the LLM API</h2>
+
+<h3>Concept 1: What actually happens when you call an LLM API</h3>
+
+<div class="key">
+<h4>Core idea</h4>
+<p>Calling an LLM is just sending a JSON request over HTTP and getting a JSON response back. There's no magic session on the server that "remembers you" — the API is <strong>stateless</strong>. Every single call must include the full conversation so far, or the model has no idea what was said before.</p>
+</div>
+
+<p>A request has, roughly:</p>
+<ul>
+  <li><strong>model</strong> — which model to use.</li>
+  <li><strong>messages</strong> — a list of turns, each with a <strong>role</strong> and <strong>content</strong>. Roles: <code>system</code> (instructions/persona, sets the rules before the conversation starts), <code>user</code> (what the human said), <code>assistant</code> (what the model said, including in past turns).</li>
+  <li><strong>parameters</strong> — like <code>max_tokens</code> (a cap on how long the reply can be) and <code>temperature</code> (covered in Concept 2).</li>
+</ul>
+
+<p>The response comes back with the generated text, a <strong>stop reason</strong> (why it stopped — hit a natural end, hit <code>max_tokens</code>, hit a stop sequence you defined), and <strong>usage</strong> counts (how many input tokens and output tokens were used — this is exactly what you get billed for).</p>
+
+<p>The "statelessness" point is worth sitting with: if you want a multi-turn conversation, <em>you</em> (the client, your code) are responsible for keeping the growing list of messages and resending the whole thing every time. The model doesn't remember anything between calls unless you hand it back to them yourself.</p>
+
+<div class="interview">
+<h4>Interview drill</h4>
+
+<p><strong>Q1:</strong> Someone says "the model remembers our conversation." Is that accurate? Explain what's really happening.</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Not accurate at the API level. The model itself has no memory between calls — the API is stateless. What creates the illusion of memory is that the client (e.g. a chat app) resends the entire conversation history as the <code>messages</code> list on every single request. If you stopped resending earlier turns, the model would have no idea they happened.</p>
+</div>
+</details>
+
+<p><strong>Q2:</strong> What's the difference between the <code>system</code> role and the <code>user</code> role in a request?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p><code>system</code> sets instructions, persona, or ground rules for the whole conversation before any user message — it shapes <em>how</em> the model should behave. <code>user</code> is the actual message/question from the human. The <code>assistant</code> role holds the model's own past replies, which get included so the model can see what it already said in earlier turns.</p>
+</div>
+</details>
+
+<p><strong>Q3:</strong> Why does the API response include token usage counts, and why would an engineer building a product care about that specifically?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Billing and capacity planning are both based on tokens, not characters or requests. An engineer needs usage counts to track real cost per request/user, catch runaway prompts (e.g. a bug that keeps appending history forever), and stay under context window limits. In production, you'd typically log these numbers per request for cost monitoring and alerting.</p>
+</div>
+</details>
+
+</div>
+
+<div class="mynotes">
+<h4>My notes</h4>
+<p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
+</div>
+
+<hr>
+<p><em>Next in Phase 1: sampling parameters (temperature, top-p) — added after the API call exercise in code.html is done.</em></p>
 
 </div>
 

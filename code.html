@@ -29,6 +29,7 @@
   <a href="#phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</a>
   <a href="#phase0-ex2">Phase 0 — Exercise 2: Sentence Embeddings & Similarity</a>
   <a href="#phase0-ex3">Phase 0 — Exercise 3: Self-Attention by Hand</a>
+  <a href="#phase1-ex1">Phase 1 — Exercise 1: Your First API Call</a>
 </nav>
 
 <h2 id="phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</h2>
@@ -245,6 +246,76 @@ print("vector now blends in context from all the other tokens.")
 <pre>python phase0_attention.py</pre>
 
 <p>Once you've run it, come back to chat and tell me what the attention weights looked like — then Phase 0 is done and we move to Phase 1: prompting and calling LLMs through code.</p>
+
+<h2 id="phase1-ex1">Phase 1 — Exercise 1: Your First API Call</h2>
+
+<div class="task">
+<h4>Setup (one-time)</h4>
+<pre>cd ~/Projects/forge-eval
+source .venv/bin/activate
+pip install anthropic python-dotenv</pre>
+<p>Then get an API key: go to <code class="inline">console.anthropic.com</code>, sign in, create an API key. Open the <code class="inline">.env</code> file (already created at <code class="inline">~/Projects/forge-eval/.env</code>) and replace <code class="inline">paste-your-key-here</code> with your real key.</p>
+</div>
+
+<div class="why">
+<h4>Why a .env file instead of pasting the key into the script?</h4>
+<p>If you hardcode a key directly in a <code class="inline">.py</code> file, it's very easy to accidentally commit it to git and leak it publicly. Keeping secrets in a separate <code class="inline">.env</code> file that's listed in <code class="inline">.gitignore</code> (already done for you) means the key never gets committed, and you can safely share your code without sharing your key. This is the standard pattern used in real production code.</p>
+</div>
+
+<div class="task">
+<h4>Your task</h4>
+<p>Open <code class="inline">phase1_api_call.py</code> (already created at <code class="inline">~/Projects/forge-eval/phase1_api_call.py</code>) and type the code below into it. Then run it — you're looking at the raw shape of the response: the text, why it stopped, and the token usage.</p>
+</div>
+
+<pre>
+<span class="comment"># phase1_api_call.py
+# Goal: make one real API call and look at the FULL shape of the response,
+# not just the text.</span>
+import os
+from dotenv import load_dotenv
+from anthropic import Anthropic
+
+load_dotenv()  <span class="comment"># reads the .env file and loads ANTHROPIC_API_KEY into the environment</span>
+
+client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+
+response = client.messages.create(
+    model="claude-sonnet-4-5",
+    max_tokens=200,
+    system="You are a concise assistant. Answer in 2 sentences or fewer.",
+    messages=[
+        {"role": "user", "content": "Why do transformers use attention instead of recurrence?"}
+    ],
+)
+
+<span class="comment"># the actual generated text</span>
+print("--- Reply text ---")
+print(response.content[0].text)
+
+<span class="comment"># WHY it stopped generating — "end_turn" = finished naturally,
+# "max_tokens" = got cut off because it hit your limit</span>
+print("\n--- Stop reason ---")
+print(response.stop_reason)
+
+<span class="comment"># what you're actually billed for</span>
+print("\n--- Token usage ---")
+print(f"input_tokens:  {response.usage.input_tokens}")
+print(f"output_tokens: {response.usage.output_tokens}")
+</pre>
+
+<div class="why">
+<h4>What to look for when you run it</h4>
+<ul>
+  <li><code class="inline">stop_reason</code> should say <code class="inline">end_turn</code> — the model finished its own sentence naturally, it wasn't cut off.</li>
+  <li>Try lowering <code class="inline">max_tokens</code> to something tiny, like <code class="inline">10</code>, rerun, and watch <code class="inline">stop_reason</code> change to <code class="inline">max_tokens</code> — that's the model getting cut off mid-thought. Put it back to 200 after.</li>
+  <li><code class="inline">input_tokens</code> includes your system prompt + user message; <code class="inline">output_tokens</code> is just the reply. Both cost money — this is why system prompts aren't "free."</li>
+</ul>
+</div>
+
+<p><strong>Run it:</strong></p>
+<pre>python phase1_api_call.py</pre>
+
+<p>Once you've run it, come back to chat and tell me what you got for <code class="inline">stop_reason</code> and the token counts — then we move to sampling parameters (temperature).</p>
 
 </body>
 </html>
