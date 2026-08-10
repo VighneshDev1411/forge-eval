@@ -28,6 +28,7 @@
   <strong>Contents</strong>
   <a href="#phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</a>
   <a href="#phase0-ex2">Phase 0 — Exercise 2: Sentence Embeddings & Similarity</a>
+  <a href="#phase0-ex3">Phase 0 — Exercise 3: Self-Attention by Hand</a>
 </nav>
 
 <h2 id="phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</h2>
@@ -159,6 +160,91 @@ for i in range(len(sentences)):
 <pre>python phase0_embeddings.py</pre>
 
 <p>Once you've run it, come back to chat and tell me the similarity numbers you got — then we move to transformer architecture (attention, why it replaced RNNs), which is the last concept in Phase 0.</p>
+
+<h2 id="phase0-ex3">Phase 0 — Exercise 3: Self-Attention by Hand</h2>
+
+<div class="task">
+<h4>Setup</h4>
+<p>No new install needed — this only uses <code class="inline">numpy</code>, which came in already with the earlier exercises.</p>
+</div>
+
+<div class="task">
+<h4>Your task</h4>
+<p>Open <code class="inline">phase0_attention.py</code> (already created at <code class="inline">~/Projects/forge-eval/phase0_attention.py</code>) and type the code below into it. Then run it. This builds self-attention from scratch, by hand, on 3 made-up tokens — no library doing the math for you, so you see every step.</p>
+</div>
+
+<pre>
+<span class="comment"># phase0_attention.py
+# Goal: compute self-attention BY HAND on 3 toy tokens, so the math
+# behind "attention" stops being a black box.</span>
+import numpy as np
+
+np.random.seed(0)  <span class="comment"># so you get the same numbers each run</span>
+
+<span class="comment"># --- 3 toy tokens, each already represented as a small embedding ---
+# (normally these come from the model's embedding layer / Concept 3 —
+# here we invent them so we can focus purely on the attention step)</span>
+tokens = ["The", "cat", "sat"]
+d_model = 4  <span class="comment"># size of each embedding vector</span>
+
+X = np.random.randn(len(tokens), d_model)  <span class="comment"># shape: (3 tokens, 4 numbers each)</span>
+
+<span class="comment"># --- weight matrices that turn embeddings into Query / Key / Value ---
+# (in a REAL model these are LEARNED during training; here they're
+# random, so the attention pattern below won't mean anything yet —
+# we're looking at the MECHANISM, not a trained result)</span>
+d_k = 4
+W_query = np.random.randn(d_model, d_k)
+W_key   = np.random.randn(d_model, d_k)
+W_value = np.random.randn(d_model, d_k)
+
+Q = X @ W_query   <span class="comment"># each token's "what am I looking for"</span>
+K = X @ W_key     <span class="comment"># each token's "what do I contain"</span>
+V = X @ W_value   <span class="comment"># each token's "what I'll share if picked"</span>
+
+<span class="comment"># step 1: raw scores = how relevant is every token to every other token</span>
+scores = Q @ K.T   <span class="comment"># shape: (3, 3) — scores[i, j] = how much token i attends to token j</span>
+
+<span class="comment"># step 2: scale down before softmax (keeps the numbers from getting huge)</span>
+scores = scores / np.sqrt(d_k)
+
+
+def softmax(x):
+    e = np.exp(x - np.max(x, axis=-1, keepdims=True))  <span class="comment"># subtract max, avoids overflow</span>
+    return e / np.sum(e, axis=-1, keepdims=True)
+
+
+<span class="comment"># step 3: softmax turns each row into weights that add up to 1</span>
+attention_weights = softmax(scores)
+
+<span class="comment"># step 4: weighted sum of Values = new, context-aware token representation</span>
+output = attention_weights @ V
+
+print("Attention weights (each row sums to 1):")
+print(np.round(attention_weights, 3))
+
+print()
+for i, tok in enumerate(tokens):
+    row = {tokens[j]: round(float(attention_weights[i, j]), 3) for j in range(len(tokens))}
+    print(f"'{tok}' attends to: {row}")
+
+print("\nOutput shape:", output.shape, "— same shape as input, but each token's")
+print("vector now blends in context from all the other tokens.")
+</pre>
+
+<div class="why">
+<h4>What to look for when you run it</h4>
+<ul>
+  <li>Each row of <code class="inline">attention_weights</code> adds up to <strong>1.0</strong> — that's softmax doing its job (it's a distribution over "how much attention goes where").</li>
+  <li>The actual numbers are meaningless here (random weights, nothing trained) — the point is to see the <strong>shape</strong> of the computation: 3 tokens → 3×3 attention matrix → each token's new vector is a mix of all 3 tokens' Values.</li>
+  <li>In a real trained model, this same computation is what lets a pronoun like "it" end up attending strongly to the noun it refers to, several words earlier.</li>
+</ul>
+</div>
+
+<p><strong>Run it:</strong></p>
+<pre>python phase0_attention.py</pre>
+
+<p>Once you've run it, come back to chat and tell me what the attention weights looked like — then Phase 0 is done and we move to Phase 1: prompting and calling LLMs through code.</p>
 
 </body>
 </html>

@@ -22,9 +22,26 @@
   .answer { background: #fff; border: 1px solid #fed7aa; padding: 10px 16px; margin-top: 6px; border-radius: 4px; }
   .mynotes { background: #f8fafc; border: 1px dashed #94a3b8; padding: 12px 18px; margin: 16px 0; border-radius: 4px; }
   .mynotes h4 { margin: 0 0 8px 0; color: #475569; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* --- editing mode --- */
+  #notebook[contenteditable="true"] { outline: 3px dashed #93c5fd; outline-offset: 10px; border-radius: 8px; background: #fafcff; }
+  #toolbar { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #f1f5f9; padding: 10px 16px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.25); font-size: 0.85em; display: flex; align-items: center; gap: 10px; z-index: 999; }
+  #toolbar button { background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.9em; }
+  #toolbar button:hover { background: #1d4ed8; }
+  #toolbar button.secondary { background: transparent; border: 1px solid #64748b; color: #cbd5e1; }
+  #toolbar button.secondary:hover { background: #334155; }
+  #save-status { color: #94a3b8; max-width: 260px; }
 </style>
 </head>
 <body>
+
+<div id="toolbar">
+  <span id="save-status">Double-click anywhere to edit. Click outside to stop editing.</span>
+  <button id="save-btn" type="button">Save to file</button>
+  <button id="discard-btn" type="button" class="secondary">Discard draft</button>
+</div>
+
+<div id="notebook">
 
 <h1>ForgeEval — Concepts Notebook</h1>
 <p>LLM Fine-Tuning &amp; Evaluation Pipeline — this file is the single home for all conceptual notes, explanations, and interview Q&amp;A, built phase by phase as we go. Companion file: <code>code.html</code> for the code side of each concept.</p>
@@ -152,8 +169,175 @@
 <p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
 </div>
 
+<h3>Concept 4: Transformers &amp; Self-Attention</h3>
+
+<div class="key">
+<h4>Core idea</h4>
+<p>Before transformers, models (called RNNs) read a sentence one word at a time, left to right, carrying a running "memory" forward. Two problems: it's slow (you can't skip ahead, each word waits for the one before it), and the memory fades — a word from the start of a long paragraph gets "forgotten" by the end.</p>
+<p><strong>Attention</strong> fixes both: every word looks directly at every other word in the sentence at the same time, and learns how much to "pay attention" to each one — no matter how far apart they are, and all done in parallel (fast).</p>
+</div>
+
+<p>Here's what "self-attention" computes, step by step, for one word:</p>
+<ol>
+  <li>Every token gets turned into 3 vectors, using 3 learned weight matrices: a <strong>Query</strong> ("what am I looking for?"), a <strong>Key</strong> ("what do I contain?"), and a <strong>Value</strong> ("what will I share if picked?").</li>
+  <li>Compare this token's Query against <em>every</em> other token's Key (a dot product) — this gives a raw "how relevant is that word to me" score for each pair.</li>
+  <li>These scores are scaled down and passed through <strong>softmax</strong>, which turns them into weights that add up to 1 (a probability-like distribution — "80% attention on word 3, 15% on word 7, 5% on the rest").</li>
+  <li>Multiply each other token's Value by its weight, and add them all up. That sum becomes the new representation of this token — now it "contains" relevant context from the whole sentence, not just itself.</li>
+</ol>
+<p>This repeats for every token, all at once (that's the parallel, fast part). And it's usually done several times side by side with different learned Q/K/V weights — called <strong>multi-head attention</strong> — so the model can track several kinds of relationships simultaneously (e.g. one head might learn grammar, another might learn "who does this pronoun refer to").</p>
+
+<p>One practical fact worth remembering: comparing every token's Query against every other token's Key means the amount of work grows with the <em>square</em> of the sequence length (double the text = 4x the attention computation). This is exactly why long context windows are expensive and why token count (Concept 2) matters so much for cost and speed.</p>
+
+<div class="interview">
+<h4>Interview drill</h4>
+
+<p><strong>Q1:</strong> In plain terms, what problem does attention solve that RNNs had?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>RNNs process text one word at a time in order, so they're slow to run (no parallelism) and tend to "forget" information from early in a long sequence by the time they reach the end. Attention lets every word look directly at every other word at once, regardless of distance, so context from anywhere in the sequence is available immediately, and all tokens can be processed in parallel.</p>
+</div>
+</details>
+
+<p><strong>Q2:</strong> What are Query, Key, and Value in self-attention, in one line each?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Query: "what this token is looking for." Key: "what this token offers, for others to match against." Value: "the actual information this token contributes if another token decides to attend to it." Every token's Query is compared against every token's Key to decide attention weights, which are then used to combine Values.</p>
+</div>
+</details>
+
+<p><strong>Q3:</strong> Why is attention's compute cost described as "quadratic in sequence length," and why does that matter in practice?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Every token compares its Query against every other token's Key — so for n tokens, that's roughly n × n comparisons. Double the input length and the attention computation roughly quadruples. In practice, this is why very long context windows are expensive and slow, why providers charge more (and cap limits) as input grows, and why a lot of recent research focuses on cheaper alternatives to full attention for long sequences.</p>
+</div>
+</details>
+
+</div>
+
+<div class="mynotes">
+<h4>My notes</h4>
+<p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
+</div>
+
 <hr>
-<p><em>Next up in Phase 0: transformer architecture at whiteboard level (attention, why it replaced RNNs) — added after the embeddings exercise in code.html is done.</em></p>
+<p><em>Phase 0 complete after the attention exercise in code.html. Next: Phase 1 — Prompting &amp; the LLM API layer.</em></p>
+
+</div>
+
+<script>
+(function () {
+  // ---- how editing works ----
+  // Double-click ANYWHERE inside #notebook turns editing on.
+  // Clicking outside #notebook (or pressing Escape) turns editing off.
+  // While you type, we keep a backup copy in this browser (localStorage)
+  // so a closed tab or crash can't lose your work.
+  // "Save to file" writes the backup permanently into concepts.html itself.
+
+  var notebook = document.getElementById('notebook');
+  var statusEl = document.getElementById('save-status');
+  var saveBtn = document.getElementById('save-btn');
+  var discardBtn = document.getElementById('discard-btn');
+  var STORAGE_KEY = 'forgeeval-concepts-draft';
+  var fileHandle = null; // remembers the on-disk file once you've picked it once
+
+  function setStatus(msg) {
+    statusEl.textContent = msg;
+  }
+
+  // restore an unsaved draft, if the browser has one from last time
+  var draft = localStorage.getItem(STORAGE_KEY);
+  if (draft) {
+    notebook.innerHTML = draft;
+    setStatus('Restored your last unsaved draft. Click "Save to file" to make it permanent.');
+  }
+
+  function enterEdit() {
+    notebook.setAttribute('contenteditable', 'true');
+    setStatus('Editing… click outside this box, or press Escape, to stop.');
+  }
+
+  function exitEdit() {
+    if (notebook.getAttribute('contenteditable') !== 'true') return;
+    notebook.setAttribute('contenteditable', 'false');
+    localStorage.setItem(STORAGE_KEY, notebook.innerHTML);
+    setStatus('Draft backed up in this browser. Click "Save to file" to write it into concepts.html.');
+  }
+
+  notebook.addEventListener('dblclick', enterEdit);
+
+  document.addEventListener('click', function (e) {
+    if (notebook.getAttribute('contenteditable') === 'true' && !notebook.contains(e.target)) {
+      exitEdit();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') exitEdit();
+  });
+
+  // keep saving a backup copy every couple seconds while typing
+  var debounceTimer;
+  notebook.addEventListener('input', function () {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function () {
+      localStorage.setItem(STORAGE_KEY, notebook.innerHTML);
+    }, 800);
+  });
+
+  function buildFullHtml() {
+    // take a snapshot of the whole page, but force editing OFF in the
+    // snapshot so we never save the file in a "mid-edit" state
+    var clone = document.documentElement.cloneNode(true);
+    var cloneNotebook = clone.querySelector('#notebook');
+    cloneNotebook.removeAttribute('contenteditable');
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  }
+
+  async function saveToFile() {
+    exitEdit(); // make sure the latest text is captured first
+    var html = buildFullHtml();
+
+    if ('showSaveFilePicker' in window) {
+      // Chrome/Edge: write straight back to concepts.html on disk
+      try {
+        if (!fileHandle) {
+          fileHandle = await window.showSaveFilePicker({
+            suggestedName: 'concepts.html',
+            types: [{ description: 'HTML file', accept: { 'text/html': ['.html'] } }]
+          });
+        }
+        var writable = await fileHandle.createWritable();
+        await writable.write(html);
+        await writable.close();
+        localStorage.removeItem(STORAGE_KEY);
+        setStatus('Saved to concepts.html.');
+      } catch (err) {
+        setStatus('Save cancelled — nothing was overwritten.');
+      }
+    } else {
+      // Safari/Firefox fallback: download a fresh copy to replace manually
+      var blob = new Blob([html], { type: 'text/html' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'concepts.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus('Downloaded a new concepts.html — replace the old file with this one.');
+    }
+  }
+
+  saveBtn.addEventListener('click', saveToFile);
+
+  discardBtn.addEventListener('click', function () {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  });
+})();
+</script>
 
 </body>
 </html>
