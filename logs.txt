@@ -1,0 +1,17 @@
+(.venv) (base) vigneshmac@Vigneshs-MacBook-Pro forge-eval % /Users/vigneshmac/projects/forge-eval/.venv/bin/python /Users/vigneshmac/projects/forge-eval/phase1
+_temperature.py
+=== Temp = 0 ===
+Traceback (most recent call last):
+  File "/Users/vigneshmac/projects/forge-eval/phase1_temperature.py", line 23, in <module>
+    print(f"{i + 1}. {ask(0)}")
+                      ~~~^^^
+  File "/Users/vigneshmac/projects/forge-eval/phase1_temperature.py", line 10, in ask
+    response = client.messages.create(
+        model="claude-haiku-4-5",
+    ...<3 lines>...
+        messages=[{"role": "user", "content": PROMPT}],
+    )
+  File "/Users/vigneshmac/projects/forge-eval/.venv/lib/python3.13/site-packages/anthropic/_utils/_utils.py", line 294, in wrapper
+    return func(*args, **kwargs)
+TypeError: Messages.create() got an unexpected keyword argument 'temperature'
+(.venv) (base) vigneshmac@Vigneshs-MacBook-Pro forge-eval % 

@@ -280,8 +280,71 @@
 <p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
 </div>
 
+<h3>Concept 2: Temperature — controlling how random the output is</h3>
+
+<div class="key">
+<h4>Core idea</h4>
+<p>Remember from Phase 0: at each step, the model outputs a probability for every possible next token. <strong>Temperature</strong> controls how that probability list gets turned into an actual pick.</p>
+<ul>
+  <li><strong>Low temperature (close to 0)</strong> — almost always pick the single most likely token. Output is focused and repeatable.</li>
+  <li><strong>Higher temperature (up to 1)</strong> — give lower-probability tokens more of a chance to get picked too. Output is more varied, sometimes more "creative," sometimes less accurate.</li>
+</ul>
+</div>
+
+<p>When to use which, in practice:</p>
+<ul>
+  <li><strong>Low temperature</strong> — extracting structured data, classification, code generation, anything where you want the same input to reliably give the same kind of output.</li>
+  <li><strong>Higher temperature</strong> — brainstorming, creative writing, generating varied examples — cases where you actually want different answers on different runs.</li>
+</ul>
+
+<p>One thing worth knowing for interviews: <strong>temperature = 0 does not guarantee the exact same output every single time.</strong> It makes the model overwhelmingly likely to pick the top token, but small floating-point and parallel-computation differences on the server can still occasionally produce a different result. If you need guaranteed-identical output, you need a different strategy (e.g. caching your own results), not just temperature.</p>
+
+<p><strong>Current, real fact worth knowing:</strong> Anthropic's newest top-tier models (like Claude Opus 5 and Claude Sonnet 5) have actually <strong>removed manual temperature control entirely</strong> — sending it returns an error. These models are tuned to calibrate their own randomness internally, and the trend across the industry's newest models is moving away from letting the caller hand-tune this. Smaller/older models (like Claude Haiku 4.5) still accept it. This is exactly the kind of "API surface changes over time" fact that's easy to get wrong if you're working from stale memory — always check current docs rather than assuming a parameter still exists on every model.</p>
+
+<div class="interview">
+<h4>Interview drill</h4>
+
+<p><strong>Q1:</strong> What does temperature actually control?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>It controls how the model turns its next-token probability distribution into an actual choice. Low temperature concentrates the choice on the highest-probability token(s); higher temperature flattens the distribution, giving lower-probability tokens a real chance of being picked, which produces more varied output.</p>
+</div>
+</details>
+
+<p><strong>Q2:</strong> You're building a system that extracts structured data (names, dates, amounts) from documents. What temperature would you use, and why?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>Low temperature (typically 0). Extraction is not a creative task — there's one correct answer, and you want the model to reliably converge on the most likely, most literal reading of the document rather than introducing variation. Higher temperature would just add unpredictable noise to a task that has a right answer.</p>
+</div>
+</details>
+
+<p><strong>Q3:</strong> True or false: setting temperature to 0 guarantees identical output for the same input, every time. Explain.</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>False. Temperature 0 makes the model overwhelmingly likely to pick the top token at each step, but it's not a hard guarantee of bit-for-bit determinism — floating-point arithmetic and parallel computation on the server can still introduce tiny differences that occasionally change which token gets picked. If an application genuinely needs guaranteed-identical output for the same input, the right pattern is caching the result yourself, not relying on temperature=0 alone.</p>
+</div>
+</details>
+
+<p><strong>Q4:</strong> A teammate says "just set temperature=0.2 on our Opus 5 calls for more consistency." Why might that break, and what does this tell you about working with a fast-moving API?</p>
+<details>
+<summary>Show answer</summary>
+<div class="answer">
+<p>It would return an error — Anthropic's newest top-tier models (Opus 5, Sonnet 5) have removed manual temperature control entirely; only older/smaller models like Haiku 4.5 still accept it. The broader lesson: LLM provider APIs change fast and parameters that existed on one model generation can disappear on the next. A senior engineer verifies against current docs for the specific model in use rather than assuming a parameter that worked before still applies everywhere.</p>
+</div>
+</details>
+
+</div>
+
+<div class="mynotes">
+<h4>My notes</h4>
+<p><em>(edit this file directly to add your own notes/questions here as you go)</em></p>
+</div>
+
 <hr>
-<p><em>Next in Phase 1: sampling parameters (temperature, top-p) — added after the API call exercise in code.html is done.</em></p>
+<p><em>Next in Phase 1: building a multi-turn conversation by hand — seeing statelessness in code, not just theory — added after the temperature exercise in code.html is done.</em></p>
 
 </div>
 

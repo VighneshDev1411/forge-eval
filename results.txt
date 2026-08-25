@@ -1,0 +1,13 @@
+source /Users/vigneshmac/projects/forge-eval/.venv/bin/activate
+/Users/vigneshmac/projects/forge-eval/.venv/bin/python /Users/vigneshmac/projects/forge-eval/phase1_api_call.py
+(base) vigneshmac@Vigneshs-MacBook-Pro forge-eval % source /Users/vigneshmac/projects/forge-eval/.venv/bin/activate
+(.venv) (base) vigneshmac@Vigneshs-MacBook-Pro forge-eval % /Users/vigneshmac/projects/forge-eval/.venv/bin/python /Users/vigneshmac/projects/forge-eval/phase1_api_call.py
+--Reply text--
+Attention lets every position directly access every other position in a single step, so it captures long-range dependencies better and avoids the vanishing-gradient issues of long recurrent chains. It's also parallelizable across sequence positions during training, whereas recurrence must be computed step by step.
+
+--- Stop reason ---
+end_turn
+
+--- Token usage ---
+input_tokens:  48
+output_tokens: 88

@@ -30,6 +30,7 @@
   <a href="#phase0-ex2">Phase 0 — Exercise 2: Sentence Embeddings & Similarity</a>
   <a href="#phase0-ex3">Phase 0 — Exercise 3: Self-Attention by Hand</a>
   <a href="#phase1-ex1">Phase 1 — Exercise 1: Your First API Call</a>
+  <a href="#phase1-ex2">Phase 1 — Exercise 2: Temperature in Action</a>
 </nav>
 
 <h2 id="phase0-ex1">Phase 0 — Exercise 1: Exploring Tokens</h2>
@@ -280,8 +281,13 @@ load_dotenv()  <span class="comment"># reads the .env file and loads ANTHROPIC_A
 client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
 response = client.messages.create(
-    model="claude-sonnet-4-5",
+    model="claude-opus-5",
     max_tokens=200,
+    <span class="comment"># the current model "thinks" before answering by default — great for hard
+    # problems, but it would add an extra "thinking" block before the text
+    # block below, which we don't want for this simple exercise. Turning it
+    # off keeps the response shape simple: just one text block.</span>
+    thinking={"type": "disabled"},
     system="You are a concise assistant. Answer in 2 sentences or fewer.",
     messages=[
         {"role": "user", "content": "Why do transformers use attention instead of recurrence?"}
@@ -315,7 +321,71 @@ print(f"output_tokens: {response.usage.output_tokens}")
 <p><strong>Run it:</strong></p>
 <pre>python phase1_api_call.py</pre>
 
-<p>Once you've run it, come back to chat and tell me what you got for <code class="inline">stop_reason</code> and the token counts — then we move to sampling parameters (temperature).</p>
+<h2 id="phase1-ex2">Phase 1 — Exercise 2: Temperature in Action</h2>
+
+<div class="task">
+<h4>Setup</h4>
+<p>No new install needed — reuses <code class="inline">anthropic</code> and <code class="inline">python-dotenv</code> from Exercise 1.</p>
+</div>
+
+<div class="task">
+<h4>Your task</h4>
+<p>Open <code class="inline">phase1_temperature.py</code> (already created at <code class="inline">~/Projects/forge-eval/phase1_temperature.py</code>) and type the code below into it. Then run it — you're comparing the SAME prompt sent 3 times at low temperature vs 3 times at high temperature.</p>
+</div>
+
+<pre>
+<span class="comment"># phase1_temperature.py
+# Goal: send the SAME prompt multiple times at two different temperatures,
+# and SEE the difference in variation.</span>
+import os
+from dotenv import load_dotenv
+from anthropic import Anthropic
+
+load_dotenv()
+client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+
+PROMPT = "Give me one interesting fact about octopuses. One sentence only."
+
+
+def ask(temperature: float) -> str:
+    response = client.messages.create(
+        <span class="comment"># NOTE: we're using Haiku here, not the Opus model from Exercise 1.
+        # Anthropic's newest top-tier models (Opus 5, Sonnet 5) have actually
+        # REMOVED manual temperature control — sending it returns an error.
+        # This is a real, current fact worth knowing for interviews: the
+        # newest models are tuned to calibrate their own randomness, and
+        # `temperature` is being phased out on the highest tiers. Haiku still
+        # supports it, so we use Haiku here specifically to see the effect.</span>
+        model="claude-haiku-4-5",
+        max_tokens=100,
+        temperature=temperature,
+        messages=[{"role": "user", "content": PROMPT}],
+    )
+    return response.content[0].text
+
+
+print("=== temperature = 0 (3 runs) ===")
+for i in range(3):
+    print(f"{i + 1}. {ask(0)}")
+
+print("\n=== temperature = 1 (3 runs) ===")
+for i in range(3):
+    print(f"{i + 1}. {ask(1)}")
+</pre>
+
+<div class="why">
+<h4>What to look for when you run it</h4>
+<ul>
+  <li>At <strong>temperature = 0</strong>, the 3 answers should be identical or extremely close to each other.</li>
+  <li>At <strong>temperature = 1</strong>, the 3 answers should actually differ — different facts, different phrasing.</li>
+  <li>This is temperature's effect made visible: same prompt, same model, only the sampling setting changed.</li>
+</ul>
+</div>
+
+<p><strong>Run it:</strong></p>
+<pre>python phase1_temperature.py</pre>
+
+<p>Once you've run it, come back to chat and tell me whether the temperature=0 runs matched and whether the temperature=1 runs actually varied — then we build a multi-turn conversation by hand, to see statelessness in code.</p>
 
 </body>
 </html>
